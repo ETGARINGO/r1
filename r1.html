@@ -62,7 +62,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--navy)
   <div class="pizza-banner">
     <h2 id="pizzaHeading"><i class="pizza-icon">🍕</i> Pizza is Coming <i class="pizza-icon">🍕</i></h2>
     <div class="countdown-box">
-      <span class="countdown-time" id="countdownTimer">40:00</span>
+      <span class="countdown-time" id="countdownTimer">20:00</span>
     </div>
   </div>
   <div class="frame"><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i></div>
@@ -76,8 +76,8 @@ const timerDisplay = document.getElementById("countdownTimer");
 const pizzaHeading = document.getElementById("pizzaHeading");
 let stopped = false;
 
-/* 40-Minute Countdown Timer (2400 seconds) */
-let remainingSeconds = 40 * 60;
+/* 20-Minute Countdown Timer (1200 seconds) */
+let remainingSeconds = 20 * 60;
 
 function updateTimerDisplay() {
   const mins = Math.floor(remainingSeconds / 60);
