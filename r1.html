@@ -4,31 +4,27 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#050914">
-<title>Birthday Celebration</title>
-<!-- Favicon / Logo Icon Link -->
-<link rel="icon" type="image/x-icon" href="r1.jfif">
-<link rel="shortcut icon" type="image/x-icon" href="r1.jfif">
-<link rel="apple-touch-icon" href="r1.jfif">
+<title>Franklin Birthday</title>
 
 <style>
 :root{--gold:#f6d77a;--navy:#050914}
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--navy)}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--navy);font-family:system-ui,-apple-system,sans-serif}
 .stage{position:relative;width:100%;height:100%;min-height:100svh;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at center,#17233b,#080d1b 60%,#02040a)}
 .stage.stopped *{animation-play-state:paused !important}
 
-.slide{position:absolute;inset:0;opacity:0;transition:opacity 1.6s ease;z-index:-4}
-.slide.active{opacity:1}
-.slide .bd{position:absolute;inset:-30px;background-size:cover;background-position:center;filter:blur(26px) brightness(.35);transform:scale(1.1)}
-.slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.slide.active img{animation:kb 14s ease-in-out infinite alternate}
-@keyframes kb{from{transform:scale(1)}to{transform:scale(1.06)}}
+.video-layer{position:absolute;inset:0;z-index:-4}
+.video-layer video.bg{position:absolute;inset:-30px;width:calc(100% + 60px);height:calc(100% + 60px);object-fit:cover;filter:blur(26px) brightness(.35)}
+.video-layer video.main{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 
 .shade{position:absolute;inset:0;z-index:-3;background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.45) 100%)}
 .frame{position:absolute;inset:14px;border:1px solid rgba(246,215,122,.5);pointer-events:none;z-index:2}
 .corner{position:absolute;width:34px;height:34px;border:0 solid var(--gold);filter:drop-shadow(0 0 6px #e4b950)}
 .tl{top:-4px;left:-4px;border-width:2px 0 0 2px}.tr{top:-4px;right:-4px;border-width:2px 2px 0 0}
 .bl{bottom:-4px;left:-4px;border-width:0 0 2px 2px}.br{bottom:-4px;right:-4px;border-width:0 2px 2px 0}
+
+.title-banner{position:absolute;top:28px;left:0;right:0;text-align:center;z-index:3;pointer-events:none;padding:0 20px}
+.title-banner h1{margin:0;font-size:clamp(1.75rem,4.5vw,3.2rem);font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);text-shadow:0 2px 14px rgba(0,0,0,.85),0 0 24px rgba(246,215,122,.45)}
 
 .fx{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
 .particle{position:absolute;bottom:-15px;border-radius:50%;background:var(--gold);box-shadow:0 0 9px 2px rgba(246,215,122,.65);animation:floatUp linear infinite}
@@ -37,46 +33,27 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--navy)
 @keyframes floatUp{0%{transform:translateY(0) scale(.5);opacity:0}15%{opacity:.9}85%{opacity:.7}100%{transform:translateY(-110vh) scale(1.5);opacity:0}}
 @keyframes fall{from{transform:translateY(-10px) rotate(0)}to{transform:translateY(110vh) rotate(720deg)}}
 @keyframes burst{0%{transform:scale(.1);opacity:0}20%{opacity:1}100%{transform:scale(1.8);opacity:0}}
-@media (max-width:600px){.frame{inset:8px}}
-@media (prefers-reduced-motion:reduce){.slide.active img,.particle,.confetti,.firework{animation:none}}
+@media (max-width:600px){.frame{inset:8px}.title-banner{top:18px}}
+@media (prefers-reduced-motion:reduce){.particle,.confetti,.firework{animation:none}}
 </style>
 </head>
 <body>
 <main class="stage" id="stage">
+  <div class="video-layer">
+    <video class="bg" id="bgVideo" src="unding.mp4" loop muted playsinline autoplay></video>
+    <video class="main" id="mainVideo" src="unding.mp4" loop playsinline autoplay></video>
+  </div>
   <div class="shade"></div>
   <div class="fx" id="fx"></div>
+  <div class="title-banner"><h1>Franklin Birthday</h1></div>
   <div class="frame"><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i></div>
-  <!-- added explicit loop attribute -->
-  <audio id="bdayAudio" preload="auto" loop autoplay>
-    <source src="Stevie Wonder Happy Birthday.mp3" type="audio/mpeg">
-  </audio>
 </main>
 
 <script>
-const PHOTOS = [
-  "r1.jfif",
-  "1.jpg", "2.jpg", "3.jpg", "4.jpg", "5.jpg", "6.jpg", 
-  "7.jpg", "8.jpg", "9.jpg", "10.jpg", "11.jpg", "12.jpg", 
-  "13.jpg", "14.jpg", "15.jpg", "16.jpg", "17.jpg", "18.jpg",
-  "19.jpg", "20.jpg", "21.jpg", "22.jpg"
-];
-const PHOTO_SECONDS = 7;
-
-const stage = document.getElementById("stage"), audio = document.getElementById("bdayAudio");
-let stopped = false, photoIdx = 0, slides = [], photoTimer = null;
-
-PHOTOS.forEach(src => {
-  const s = document.createElement("div"); s.className = "slide";
-  s.innerHTML = `<div class="bd" style="background-image:url('${src}')"></div><img src="${src}" alt="">`;
-  s.querySelector("img").onerror = () => { s.remove(); slides = slides.filter(x => x !== s); };
-  stage.prepend(s); slides.push(s);
-});
-slides.reverse();
-function showPhoto() { slides.forEach((s, i) => s.classList.toggle("active", i === photoIdx % slides.length)); }
-function schedule() {
-  clearInterval(photoTimer);
-  if (slides.length > 1) photoTimer = setInterval(() => { photoIdx++; showPhoto(); }, PHOTO_SECONDS * 1000);
-}
+const stage = document.getElementById("stage");
+const mainVideo = document.getElementById("mainVideo");
+const bgVideo = document.getElementById("bgVideo");
+let stopped = false;
 
 const fx = document.getElementById("fx");
 for (let i = 0; i < 60; i++) {
@@ -98,39 +75,66 @@ for (let i = 0; i < 6; i++) {
   fx.appendChild(f);
 }
 
-/* Force looping safety net if the browser doesn't natively loop seamlessly */
-audio.addEventListener("ended", () => {
-  audio.currentTime = 0;
-  audio.play().catch(() => {});
+/* Keep blurred background video synced with main video */
+mainVideo.addEventListener("timeupdate", () => {
+  if (Math.abs(mainVideo.currentTime - bgVideo.currentTime) > 0.3) {
+    bgVideo.currentTime = mainVideo.currentTime;
+  }
 });
 
-/* Autoplay music; if the browser blocks it, it starts on the first tap/key */
-function tryPlay() { 
-  if (!stopped) { 
-    audio.volume = .65; 
-    audio.play().catch(() => {}); 
-  } 
+/* Autoplay video with audio; fallback to muted autoplay until first tap/key if blocked */
+function tryPlay() {
+  if (stopped) return;
+  mainVideo.muted = false;
+  mainVideo.volume = 0.85;
+  mainVideo.play().then(() => {
+    bgVideo.play().catch(() => {});
+  }).catch(() => {
+    mainVideo.muted = true;
+    mainVideo.play().catch(() => {});
+    bgVideo.play().catch(() => {});
+  });
 }
+
 let firstTouch = true;
 
 /* Stop / play: tap or click anywhere, or press Space */
 function toggleStop() {
   stopped = !stopped;
   stage.classList.toggle("stopped", stopped);
-  if (stopped) { clearInterval(photoTimer); audio.pause(); } else { schedule(); tryPlay(); }
+  if (stopped) {
+    mainVideo.pause();
+    bgVideo.pause();
+  } else {
+    mainVideo.muted = false;
+    mainVideo.play().catch(() => {});
+    bgVideo.play().catch(() => {});
+  }
 }
+
 stage.addEventListener("click", () => {
-  if (firstTouch && audio.paused && !stopped) { firstTouch = false; tryPlay(); return; }
-  firstTouch = false; toggleStop();
+  if (firstTouch && (mainVideo.paused || mainVideo.muted) && !stopped) {
+    firstTouch = false;
+    mainVideo.muted = false;
+    mainVideo.volume = 0.85;
+    mainVideo.play().catch(() => {});
+    bgVideo.play().catch(() => {});
+    return;
+  }
+  firstTouch = false;
+  toggleStop();
 });
+
 window.addEventListener("keydown", e => {
-  if (e.code === "Space") { e.preventDefault(); toggleStop(); }
-  else if (e.key === "f" || e.key === "F") {
+  if (e.code === "Space") {
+    e.preventDefault();
+    toggleStop();
+  } else if (e.key === "f" || e.key === "F") {
     document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
   }
 });
 
-showPhoto(); schedule(); tryPlay();
+tryPlay();
 </script>
 </body>
 </html>
