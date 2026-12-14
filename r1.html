@@ -39,15 +39,19 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--navy)
 .confetti{position:absolute;top:-20px;width:6px;height:12px;opacity:.75;animation:fall linear infinite}
 .firework{position:absolute;width:5px;height:5px;border-radius:50%;opacity:0;box-shadow:0 -35px 0 0 var(--gold),25px -25px 0 0 #fff0b5,35px 0 0 0 var(--gold),25px 25px 0 0 #fff0b5,0 35px 0 0 var(--gold),-25px 25px 0 0 #fff0b5,-35px 0 0 0 var(--gold),-25px -25px 0 0 #fff0b5;animation:burst 1.8s ease-out infinite}
 
+/* Floating background pizzas */
+.floating-pizza{position:absolute;bottom:-60px;user-select:none;filter:drop-shadow(0 4px 12px rgba(0,0,0,.6));animation:pizzaDrift linear infinite}
+
 @keyframes floatUp{0%{transform:translateY(0) scale(.5);opacity:0}15%{opacity:.9}85%{opacity:.7}100%{transform:translateY(-110vh) scale(1.5);opacity:0}}
 @keyframes fall{from{transform:translateY(-10px) rotate(0)}to{transform:translateY(110vh) rotate(720deg)}}
 @keyframes burst{0%{transform:scale(.1);opacity:0}20%{opacity:1}100%{transform:scale(1.8);opacity:0}}
+@keyframes pizzaDrift{0%{transform:translateY(0) translateX(0) rotate(0deg) scale(.8);opacity:0}12%{opacity:.85}50%{transform:translateY(-55vh) translateX(25px) rotate(180deg) scale(1)}88%{opacity:.8}100%{transform:translateY(-115vh) translateX(-20px) rotate(360deg) scale(.9);opacity:0}}
 @keyframes pizzaFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-10px) scale(1.04)}}
 @keyframes pizzaGlow{from{text-shadow:0 2px 12px rgba(0,0,0,.9),0 0 12px rgba(246,215,122,.5)}to{text-shadow:0 2px 14px rgba(0,0,0,.95),0 0 28px rgba(246,215,122,1),0 0 42px rgba(255,165,0,.7)}}
 @keyframes pizzaWiggle{from{transform:rotate(-14deg) scale(.95)}to{transform:rotate(14deg) scale(1.15)}}
 
 @media (max-width:600px){.frame{inset:8px}.title-banner{top:18px}.pizza-banner{bottom:22px;gap:6px}}
-@media (prefers-reduced-motion:reduce){.particle,.confetti,.firework,.pizza-banner,.pizza-banner h2,.pizza-icon{animation:none}}
+@media (prefers-reduced-motion:reduce){.particle,.confetti,.firework,.floating-pizza,.pizza-banner,.pizza-banner h2,.pizza-icon{animation:none}}
 </style>
 </head>
 <body>
@@ -62,7 +66,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--navy)
   <div class="pizza-banner">
     <h2 id="pizzaHeading"><i class="pizza-icon">🍕</i> Pizza is Coming <i class="pizza-icon">🍕</i></h2>
     <div class="countdown-box">
-      <span class="countdown-time" id="countdownTimer">20:00</span>
+      <span class="countdown-time" id="countdownTimer">05:00</span>
     </div>
   </div>
   <div class="frame"><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i></div>
@@ -74,10 +78,72 @@ const mainVideo = document.getElementById("mainVideo");
 const bgVideo = document.getElementById("bgVideo");
 const timerDisplay = document.getElementById("countdownTimer");
 const pizzaHeading = document.getElementById("pizzaHeading");
+const fx = document.getElementById("fx");
 let stopped = false;
 
-/* 20-Minute Countdown Timer (1200 seconds) */
-let remainingSeconds = 20 * 60;
+/* Web Audio API setup for Happy Birthday melody */
+let audioCtx = null;
+function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
+}
+
+function playHappyBirthday() {
+  initAudio();
+  const G4 = 392.00, A4 = 440.00, B4 = 493.88, C5 = 523.25;
+  const D5 = 587.33, E5 = 659.25, F5 = 698.46, G5 = 783.99;
+
+  const melody = [
+    [G4, 0.3], [G4, 0.2], [A4, 0.5], [G4, 0.5], [C5, 0.5], [B4, 1.0],
+    [G4, 0.3], [G4, 0.2], [A4, 0.5], [G4, 0.5], [D5, 0.5], [C5, 1.0],
+    [G4, 0.3], [G4, 0.2], [G5, 0.5], [E5, 0.5], [C5, 0.5], [B4, 0.5], [A4, 1.0],
+    [F5, 0.3], [F5, 0.2], [E5, 0.5], [C5, 0.5], [D5, 0.5], [C5, 1.2]
+  ];
+
+  if (!mainVideo.muted) mainVideo.volume = 0.25;
+
+  let time = audioCtx.currentTime + 0.1;
+  melody.forEach(([freq, dur]) => {
+    const osc = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(freq, time);
+    osc2.type = "sine";
+    osc2.frequency.setValueAtTime(freq * 2, time);
+
+    const osc2Gain = audioCtx.createGain();
+    osc2Gain.gain.setValueAtTime(0.15, time);
+
+    gain.gain.setValueAtTime(0.001, time);
+    gain.gain.exponentialRampToValueAtTime(0.35, time + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + dur * 0.95);
+
+    osc.connect(gain);
+    osc2.connect(osc2Gain);
+    osc2Gain.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc.start(time);
+    osc2.start(time);
+    osc.stop(time + dur);
+    osc2.stop(time + dur);
+
+    time += dur;
+  });
+
+  setTimeout(() => {
+    if (!mainVideo.muted) mainVideo.volume = 0.85;
+  }, (time - audioCtx.currentTime) * 1000 + 500);
+}
+
+/* 5-Minute Countdown Timer (300 seconds) */
+let remainingSeconds = 5 * 60;
 
 function updateTimerDisplay() {
   const mins = Math.floor(remainingSeconds / 60);
@@ -86,18 +152,26 @@ function updateTimerDisplay() {
 }
 
 const countdownInterval = setInterval(() => {
-  if (stopped) return; // Pauses when stage is paused
+  if (stopped) return;
   if (remainingSeconds > 0) {
     remainingSeconds--;
     updateTimerDisplay();
   } else {
     clearInterval(countdownInterval);
     pizzaHeading.innerHTML = '<i class="pizza-icon">🍕</i> Pizza is Here! <i class="pizza-icon">🍕</i>';
-    timerDisplay.textContent = "00:00";
+    timerDisplay.textContent = "HAPPY BIRTHDAY!";
+    playHappyBirthday();
+
+    for (let i = 0; i < 12; i++) {
+      const f = document.createElement("span");
+      f.className = "firework";
+      f.style.cssText = `left:${10+Math.random()*80}%;top:${10+Math.random()*65}%;animation-delay:${Math.random()*1.5}s`;
+      fx.appendChild(f);
+    }
   }
 }, 1000);
 
-const fx = document.getElementById("fx");
+/* Particles, Confetti, Fireworks, and Floating Pizzas */
 for (let i = 0; i < 60; i++) {
   const p = document.createElement("span"), s = 2 + Math.random() * 3;
   p.className = "particle";
@@ -115,6 +189,14 @@ for (let i = 0; i < 6; i++) {
   f.className = "firework";
   f.style.cssText = `left:${12+Math.random()*76}%;top:${12+Math.random()*60}%;animation-delay:${Math.random()*3}s`;
   fx.appendChild(f);
+}
+for (let i = 0; i < 14; i++) {
+  const pz = document.createElement("span");
+  const size = 20 + Math.random() * 24;
+  pz.className = "floating-pizza";
+  pz.textContent = "🍕";
+  pz.style.cssText = `left:${Math.random()*96}%;font-size:${size}px;animation-duration:${9+Math.random()*10}s;animation-delay:${-Math.random()*15}s`;
+  fx.appendChild(pz);
 }
 
 /* Keep blurred background video synced with main video */
@@ -155,6 +237,7 @@ function toggleStop() {
 }
 
 stage.addEventListener("click", () => {
+  initAudio();
   if (firstTouch && (mainVideo.paused || mainVideo.muted) && !stopped) {
     firstTouch = false;
     mainVideo.muted = false;
@@ -168,6 +251,7 @@ stage.addEventListener("click", () => {
 });
 
 window.addEventListener("keydown", e => {
+  initAudio();
   if (e.code === "Space") {
     e.preventDefault();
     toggleStop();
